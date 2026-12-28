@@ -1,5 +1,5 @@
 {
-  "name": "gitar-karaoke",
+  "name": "strumdante",
   "private": true,
   "version": "0.1.0",
   "description": "Karaoke for guitar chords: a 3D neck that listens to your guitar and waits for you",
@@ -7,7 +7,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xhmrnz/gitar-karaoke.git"
+    "url": "git+https://github.com/xhmrnz/strumdante.git"
   },
   "engines": {
     "node": ">=22.12"

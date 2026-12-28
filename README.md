@@ -1,114 +1,199 @@
-# Gitar Karaoke
+<div align="center">
+
+<img src="assets/icon.svg" width="88" alt="Strumdante logo">
+
+# Strumdante
+
+**The song waits for your fingers.**
+
+Karaoke for guitar chords: a 3D neck in your browser that listens to you play and moves on when you get it right.
+
+![Status: prototype](https://img.shields.io/badge/status-prototype-b93a16.svg)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![three.js r188](https://img.shields.io/badge/three.js-r188-000000.svg?logo=threedotjs&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646cff.svg?logo=vite&logoColor=white)
+![Web Audio API](https://img.shields.io/badge/Web_Audio-AudioWorklet-17a398.svg)
 
 **English** · [Bahasa Indonesia](README.id.md)
 
-Karaoke for guitar chords. The page shows one chord at a time on a 3D guitar neck, listens to your guitar, and moves on only when it hears you play the right chord. No scrolling, no hands needed.
+<sub>From <i>strum</i> and <i>andante</i>, the musical term for "at a walking pace". Your pace.</sub>
 
-![The F chord on the 3D neck, with C coming up next](docs/screenshot.png)
+</div>
 
-> **Status: early prototype.** It has been tested with a synthetic guitar only, not yet with real ones. It follows a chord sequence you give it; it does not analyse songs yet. The interface is in Indonesian.
+![Strumdante hearing a C chord, with G coming up next](docs/playing.png)
 
-## Features
+<sub>Demo mode with a synthetic guitar. The interface is in Indonesian: "Finger 1 stays, fingers 2 and 3 move".</sub>
 
-- **Waits for you.** Stop, or play a wrong chord, and the screen stays where it is.
-- **Adapts to your strumming.** It starts at 4 strums per chord, then follows your habit.
-- **Shows what each finger does.** Fingers slide from one shape to the next, with a hint such as "fingers 1 and 2 stay, finger 3 moves".
-- **Shows the next chord early**, with a small diagram.
-- **Private.** Sound is analysed in the browser and never leaves your device.
-- **Tolerates guitars that are slightly out of tune**, and tells you when the strings are clearly too high or too low.
+Chord sheets scroll on whether you are ready or not, and your hands are too busy to stop them. Strumdante turns that
+around: it shows one chord, **waits until it hears you play it**, then slides your fingers to the next shape.
 
-## Getting started
+## Highlights
+
+- **Patient.** Stop, or play a wrong chord, and the screen stays where it is. No score, no red marks.
+- **Hands-free.** Nothing to scroll or tap. Your guitar is the controller.
+- **Adaptive.** Starts at 4 strums per chord, then follows your own habit, faster or slower.
+- **Clear.** Coloured, numbered fingers slide from shape to shape, with a hint about which ones stay and which ones move.
+- **One step ahead.** The next chord and its diagram are always visible.
+- **Forgiving.** Corrects for a guitar that is slightly out of tune, and tells you when it is far off.
+- **Private.** Sound is analysed inside the browser and never leaves your device.
+
+## Try it
 
 You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```
-git clone https://github.com/xhmrnz/gitar-karaoke.git
-cd gitar-karaoke
+git clone https://github.com/xhmrnz/strumdante.git
+cd strumdante
 npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:5180. Browsers allow the microphone only on `localhost` or `https`.
+Open http://127.0.0.1:5180, click **Mulai main** (start playing), allow the microphone, and play Am.
+No guitar nearby? Click **Lihat contoh** (watch the demo).
 
-| Command | What it does |
+> Browsers allow the microphone only on `localhost` or `https`. To use it on a phone, serve it over `https`.
+
+### Controls
+
+| Action | How |
 |---|---|
-| `npm run dev` | Start the development server |
-| `npm test` | Run the tests |
-| `npm run build` | Build a static site into `dist/` |
+| Next chord | Play it. Or press Space, →, PageDown, or tap the neck |
+| Previous chord | ← or PageUp |
+| See what it hears | **Detail** |
+| Stop | **Selesai** |
 
-## Using it
+Bluetooth pedals that send PageDown and PageUp should work too.
 
-| Button | Meaning |
-|---|---|
-| **Mulai main** | Start playing, with the microphone |
-| **Lihat contoh** | Watch a demo with a synthetic guitar, no microphone |
-| **Detail** | Show the notes heard, match scores and detection delay |
-| **Selesai** | Stop |
+### Your own sequence
 
-Move by hand with Space, →, PageDown (Bluetooth pedals) or a tap on the neck. Go back with ← or PageUp.
-
-Choose your own sequence in the address: `http://127.0.0.1:5180/?kunci=Em,C,G,D`
-Available chords: Am, F, C, G, Em, E, Dm, D, A.
-
-## How it works
+Add the chords to the address:
 
 ```
-microphone → capture-worklet.js → listener.js → follower.js → main.js + stage.js
-             1024-sample blocks   notes, strums   position      screen
+http://127.0.0.1:5180/?kunci=Em,C,G,D
 ```
 
-1. **Listener** runs two FFTs on every block. A short one (about 21 ms) catches strums from sudden jumps in the spectrum. A long one (about 170 ms) finds the notes.
-2. Overtones are reduced, tuning offset is corrected, and the notes are folded into 12 pitch classes. That is compared with the templates of 24 major and minor chords.
-3. **Follower** already knows the sequence, so it only asks: is this still the current chord, or the next one? That is much easier than naming an unknown chord.
-4. A chord counts when it stays the best match for 4 blocks in a row (about 85 ms) after a strum.
+Available now: `Am` `A` `C` `D` `Dm` `E` `Em` `F` `G`. F uses the easy 4-string shape.
 
-### Files
+## The core
 
-| File | Job |
-|---|---|
-| `src/listener.js` | Sound to notes, strums and chord scores |
-| `src/follower.js` | Tracks the player's place in the sequence |
-| `src/chords.js` | Chord shapes, sound templates, finger hints |
-| `src/stage.js` | 3D neck (three.js) |
-| `src/audio.js`, `public/capture-worklet.js` | Microphone and demo input |
-| `src/synth.js` | Synthetic guitar for the demo and the tests |
-| `src/main.js`, `src/style.css`, `index.html` | The page |
-
-### Tuning the detection
-
-Open **Detail** while playing, then adjust the constants at the top of `src/follower.js`:
-
-| Constant | Effect |
-|---|---|
-| `MIN_SCORE` | Lower it if correct chords are ignored; raise it if noise is accepted |
-| `RIVAL_SLACK` | How far a similar chord may score above the expected one |
-| `LEAD` | How clearly the new chord must beat the old one |
-| `STABLE_FRAMES` | Lower is faster, higher is steadier |
-
-### Adding a chord
-
-Add a line to `SHAPES` in `src/chords.js`. Strings run from low E to high e, `x` is a muted string, and each finger is `[finger, fret, string]` with strings counted from 0:
-
-```js
-Am: shape([x, 0, 2, 2, 1, 0], [[1, 1, 4], [2, 2, 2], [3, 2, 3]]),
+```mermaid
+flowchart TB
+    M["Microphone<br>voice filters switched off"] --> W["AudioWorklet<br>blocks of 1024 samples"]
+    G["Synthetic guitar<br>demo mode and tests"] --> W
+    W --> S["Short FFT, 21 ms<br>was there a strum?"]
+    W --> L["Long FFT, 170 ms<br>which notes?"]
+    L --> C["12 pitch classes<br>overtones reduced, tuning corrected"]
+    C --> T["Compared with 24 chords"]
+    S --> F["Follower<br>still this chord, or the next one?"]
+    T --> F
+    F --> U["3D neck, chord names, strum counter"]
 ```
 
-A fourth number makes one finger press several strings. Only major and minor chords can be recognised for now. `npm test` checks that the notes and fingers match.
+- **It verifies instead of guessing.** The sequence is known, so the question is only "still C, or already G?". That is far
+  easier than naming an unknown chord.
+- **Two clocks.** A short window reacts quickly to a strum, a long one separates the notes accurately.
+- **Old strings are ignored.** For a moment after a strum the previous chord is still in the air. A new chord is accepted
+  at once, the old one only after that ringing has passed.
+- **Overtones are discounted**, so a single sung note does not pass for a chord.
 
-## Tests
+![Detail panel with notes heard, match scores and detection delay](docs/detail.png)
 
-The tests play a synthetic guitar into the same code the browser uses: different tempos, out-of-tune strings, muted strings, echo, thin phone-like sound, wrong chords, long pauses and single voice-like notes. They do not prove accuracy on a real guitar.
+<sub>The Detail panel: notes heard, best matches, strums counted, detection delay, and tuning offset.</sub>
 
-## Not there yet
+## Built with
 
-- Finding the chords of a song from its recording
-- Jumping to another section
-- Fingerpicking
-- Playing along with a song on loudspeakers (use earphones)
-- Seventh chords, capo, left-handed view
+### Frameworks and libraries
+
+| Name | Version | Used for | License |
+|---|---|---|---|
+| [three.js](https://threejs.org) | 0.188 | 3D neck, light, shadows, string vibration | MIT |
+| [Vite](https://vite.dev) | 8.4 | Development server and build | MIT |
+| [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) | via Fontsource 6.0 | Typeface | OFL 1.1 |
+
+That is the whole list. There is no UI framework: the page is plain HTML, CSS, and JavaScript modules.
+
+### Browser technology
+
+| Technology | Used for |
+|---|---|
+| [Web Audio API](https://developer.mozilla.org/docs/Web/API/Web_Audio_API) and [AudioWorklet](https://developer.mozilla.org/docs/Web/API/AudioWorklet) | Capturing sound without blocking the page |
+| [getUserMedia](https://developer.mozilla.org/docs/Web/API/MediaDevices/getUserMedia) | Microphone, with echo, noise, and gain filters off because they damage guitar sound |
+| [WebGL](https://developer.mozilla.org/docs/Web/API/WebGL_API) | Drawing the neck, through three.js, with a small custom vertex shader for the strings |
+| [Screen Wake Lock](https://developer.mozilla.org/docs/Web/API/Screen_Wake_Lock_API) | Keeping the screen on while you play |
+
+### Written from scratch
+
+| Part | File |
+|---|---|
+| FFT, strum detection, pitch classes, tuning correction | [`src/listener.js`](src/listener.js) |
+| Position follower | [`src/follower.js`](src/follower.js) |
+| Chord shapes, sound templates, finger hints | [`src/chords.js`](src/chords.js) |
+| Synthetic guitar (Karplus-Strong) | [`src/synth.js`](src/synth.js) |
+
+Tests use the runner built into Node.js, so they need no extra library.
+
+## How accurate is it?
+
+**These numbers come from a synthetic guitar.** Real guitars, rooms, and microphones are messier, and that has not been
+measured yet.
+
+| Check | Result |
+|---|---|
+| Chord changes recognised, in four conditions: clean, quiet, echo, and thin phone-like sound | 192 of 192 |
+| Delay from strum to recognition, 96 chord changes | Median 0.17 s, longest 0.22 s |
+| Guitar out of tune by 35 to 40 cents | All 9 chords recognised |
+| Wrong chords, and single voice-like notes | Did not move the screen |
+| Whole path in Chrome, with a recording as the microphone | Correct order, wrong chord ignored |
+
+## Research behind it
+
+| Source | What we learned | What Strumdante does |
+|---|---|---|
+| [Poltronieri et al., 2025][ace] | Even experts can disagree on chords: on one set of 50 songs they shared the same root about 76% of the time | Follows a known sequence instead of claiming to name every chord |
+| [Audio Degradation Toolbox, 2013][adt] | Phone playback cut one chord detector from 0.84 to 0.36, because low notes disappear | Tests with the low notes removed |
+| [Lerch, 2006][lerch] | Correcting the tuning raised key detection from about 71% to 77% | Measures and corrects the tuning offset |
+| [Guitar strumming transcription, 2025][strum] | About 90% on major and minor chords is possible with a phone microphone and a real acoustic guitar | Targets major and minor chords first |
+| [Ease of playing chords, 2023][ease] | Difficulty is both physical and mental | Easy shapes, and hints about which fingers move |
+
+## Limitations
+
+- An early prototype, not yet tested with real guitars.
+- It does not find the chords of a song. You provide the sequence.
+- Major and minor chords only. No sevenths, slash chords, or capo.
+- Made for strumming, not fingerpicking.
+- A song playing on loudspeakers reaches the microphone too. Use earphones.
+- Only tested in Chrome. The interface is in Indonesian only, with a right-handed view.
+
+## Roadmap
+
+- [ ] Tune the detection with real guitars
+- [ ] Find the chords of a song from its recording, possibly with [ChordMini](https://github.com/ptnghia-j/ChordMini)
+- [ ] Easier versions and capo suggestions
+- [ ] Jump to another section by simply playing it
+- [ ] "Follow the song" mode, at the tempo of the recording
+- [ ] English interface
+
+## Privacy
+
+- No account, no telemetry, no cloud. The page only loads its own files and sends nothing anywhere.
+- Sound is analysed in memory, block by block, and is never recorded or stored.
+
+## Build and contribute
+
+```
+npm test
+npm run build
+```
+
+The build is a static site in `dist/` that any web host can serve. The project layout, how to add a chord, and how to tune the
+detection are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 xhmrnz
+[MIT](LICENSE) © 2026 xhmrnz. The libraries and the typeface keep their own licenses, listed under [Built with](#built-with).
 
-Built with [three.js](https://threejs.org) (MIT), [Vite](https://vite.dev) (MIT) and the [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) font (SIL Open Font License 1.1).
+[ace]: https://arxiv.org/abs/2509.01588
+[adt]: https://archives.ismir.net/ismir2013/paper/000145.pdf
+[lerch]: https://archives.ismir.net/ismir2006/paper/000115.pdf
+[strum]: https://arxiv.org/abs/2508.07973
+[ease]: https://archives.ismir.net/ismir2023/paper/000086.pdf
