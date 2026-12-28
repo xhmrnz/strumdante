@@ -1,0 +1,28 @@
+{
+  "name": "gitar-karaoke",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Karaoke for guitar chords: a 3D neck that listens to your guitar and waits for you",
+  "author": "xhmrnz",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xhmrnz/gitar-karaoke.git"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5180 --strictPort",
+    "build": "vite build",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

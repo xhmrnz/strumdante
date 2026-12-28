@@ -1,0 +1,215 @@
+:root {
+  --spruce: #ecd8ae;
+  --spruce-deep: #dfc48d;
+  --ink: #2f170c;
+  --ink-soft: #6d4629;
+  --accent: #b93a16;
+  color: var(--ink);
+  font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Latar meniru serat kayu spruce, papan depan gitar akustik */
+body {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, rgb(140 90 40 / 0.07) 0 1px, transparent 1px 7px, rgb(140 90 40 / 0.045) 7px 9px, transparent 9px 17px),
+    linear-gradient(var(--spruce), var(--spruce-deep));
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Deretan kunci --- */
+.rail {
+  --size: clamp(5.5rem, min(26vw, 27dvh), 15rem);
+  position: relative;
+  height: calc(var(--size) * 1.02);
+  margin-top: max(1.2dvh, env(safe-area-inset-top));
+  flex: none;
+}
+
+.card {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  text-align: center;
+  font-size: var(--size);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  transition:
+    transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1),
+    opacity 0.4s,
+    color 0.3s;
+}
+
+.card svg {
+  position: absolute;
+  top: 104%;
+  left: 50%;
+  width: 2.1em;
+  translate: -50% 0;
+  opacity: 0; /* langsung hilang saat kartunya membesar */
+}
+
+.card[data-slot='-1'] { transform: translate(-50%, 24%) translateX(-34vw) scale(0.34); opacity: 0.32; }
+.card[data-slot='0'] { transform: translate(-50%, 0); }
+.card[data-slot='1'] { transform: translate(-50%, 4%) translateX(34vw) scale(0.34); opacity: 0.85; }
+.card[data-slot='1'] svg { opacity: 1; transition: opacity 0.3s; }
+.card[data-slot='2'] { transform: translate(-50%, 4%) translateX(64vw) scale(0.34); opacity: 0; }
+.card[data-slot='-2'] { transform: translate(-50%, 24%) translateX(-64vw) scale(0.34); opacity: 0; }
+.card.ringing { color: var(--accent); }
+
+/* --- Hitungan dan petunjuk --- */
+.under {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding-top: 0.9rem;
+}
+
+.beats {
+  display: flex;
+  gap: 0.7rem;
+}
+
+.beats i {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink-soft);
+  transition: background 0.12s, border-color 0.12s, scale 0.2s;
+}
+
+.beats i.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  scale: 1.15;
+}
+
+.hint {
+  min-height: 1.4em;
+  max-width: 42vw;
+  text-align: center;
+  font-size: clamp(1.05rem, 2.2vw, 1.5rem);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+#stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+
+/* --- Kendali --- */
+footer {
+  flex: none;
+  padding: 0.8rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+}
+
+.start,
+.running {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem 1rem;
+  max-width: 62rem;
+  margin: 0 auto;
+}
+
+.start p {
+  color: var(--ink-soft);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+button {
+  flex: none;
+  min-height: 3rem;
+  padding: 0 1.3rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.7rem;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+button:hover { background: rgb(47 23 12 / 0.09); }
+button:active { translate: 0 1px; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+button.primary { background: var(--ink); color: #fff3d8; }
+button.primary:hover { background: #4a2715; }
+button[aria-pressed='true'] { background: rgb(47 23 12 / 0.16); }
+
+.running p {
+  flex: 1;
+  font-size: 1.15rem;
+  font-weight: 550;
+}
+
+.meter {
+  flex: none;
+  width: clamp(4rem, 14vw, 9rem);
+  height: 0.6rem;
+  border-radius: 1rem;
+  background: rgb(47 23 12 / 0.16);
+  overflow: hidden;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--ink-soft);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+#debug {
+  max-width: 62rem;
+  margin: 0.7rem auto 0;
+  font: 0.85rem/1.5 ui-monospace, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 640px) {
+  .start { flex-wrap: wrap; }
+  .start button { flex: 1; }
+  .start p { flex-basis: 100%; }
+  .hint { max-width: 90vw; }
+  .rail { margin-bottom: 1.2rem; }
+  .running p { font-size: 1rem; }
+  .running button { padding: 0 0.9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition-duration: 0.01s; }
+}

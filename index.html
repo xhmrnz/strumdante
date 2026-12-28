@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ecd8ae" />
+    <title>Gitar Karaoke</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 30C9 24 3 15 4 8c1-5 23-5 24 0 1 7-5 16-12 22z' fill='%23e2542c'/></svg>" />
+  </head>
+  <body>
+    <main>
+      <section class="rail" id="rail" aria-hidden="true"></section>
+      <div class="under">
+        <div class="beats" id="beats" aria-hidden="true"></div>
+        <p class="hint" id="hint"></p>
+      </div>
+      <canvas id="stage" aria-label="Leher gitar 3D dengan posisi jari"></canvas>
+      <p class="sr" id="live" aria-live="polite"></p>
+    </main>
+
+    <footer>
+      <div class="start" id="start">
+        <button class="primary" id="play">Mulai main</button>
+        <button id="demo">Lihat contoh</button>
+        <p id="message">Pegang gitarmu, lalu mainkan kunci yang tampil. Suaramu tidak dikirim ke mana pun.</p>
+      </div>
+      <div class="running" id="running" hidden>
+        <div class="meter" aria-hidden="true"><i id="level"></i></div>
+        <p id="heard">Mendengarkan…</p>
+        <button id="detail" aria-pressed="false">Detail</button>
+        <button id="stop">Selesai</button>
+      </div>
+      <pre id="debug" hidden></pre>
+    </footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
