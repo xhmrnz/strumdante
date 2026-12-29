@@ -182,12 +182,12 @@ export class Stage {
     });
   }
 
-  strum(strength = 1) {
+  strum(strength = 1, up = false) {
     this.glow = 1;
     this.strings.forEach((s, i) => {
       if (!s.muted) {
         s.amp = strength;
-        s.wait = i * 0.012;
+        s.wait = (up ? 5 - i : i) * 0.012;
       }
     });
   }

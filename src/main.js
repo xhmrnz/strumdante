@@ -4,6 +4,7 @@ import { DEFAULT_SEQUENCE, NOTE_NAMES, SHAPES, bestCapo, fingerMoves, parseSeque
 import { Follower } from './follower.js';
 import { canShareTab, listenToSong, readSong, startDemo, startMicrophone } from './audio.js';
 import { TEXT, currentLanguage, firstLanguage, say, setLanguage, store, stored, t } from './i18n.js';
+import { SongPlayer } from './player.js';
 import { FINGER_COLORS, Stage } from './stage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -91,6 +92,7 @@ function showTarget({ instant = false } = {}) {
 }
 
 function showBeats() {
+  if (example) return showStrokes();
   const n = Math.min(4, follower.strumsPerChord);
   const box = $('beats');
   while (box.children.length < n) box.append(document.createElement('i'));
@@ -133,6 +135,7 @@ function apply(events) {
 }
 
 function step(delta) {
+  if (example) return example.skip(delta);
   if (liveChords || !$('result').hidden) return;
   apply(follower.step(delta).map((e) => ({ ...e, delta })));
 }
@@ -207,7 +210,7 @@ function stop(...message) {
 }
 
 function showPanel(id) {
-  for (const panel of ['start', 'find', 'listening', 'result', 'running']) $(panel).hidden = panel !== id;
+  for (const panel of ['start', 'find', 'listening', 'result', 'example', 'running']) $(panel).hidden = panel !== id;
 }
 
 const keepAwake = async () => {
@@ -218,7 +221,7 @@ const keepAwake = async () => {
 const explain = (error) => (error.name in TEXT.en ? [error.name] : ['noSound', error.message]);
 
 async function begin(starter) {
-  $('play').disabled = $('demo').disabled = $('play-song').disabled = true;
+  $('play').disabled = $('demo').disabled = $('play-song').disabled = $('play-chords').disabled = true;
   try {
     resetView();
     session = await starter({
@@ -234,14 +237,14 @@ async function begin(starter) {
     console.error(error);
     stop(...explain(error));
   } finally {
-    $('play').disabled = $('demo').disabled = $('play-song').disabled = false;
+    $('play').disabled = $('demo').disabled = $('play-song').disabled = $('play-chords').disabled = false;
   }
 }
 
 // --- Mencari kunci dari lagu ---
 const LONGEST = 12 * 60; // detik
 let search = null; // { worker, source }
-let song = null; // { chords: [{ name, sure, options }] }, namanya sesuai bunyi lagu
+let song = null; // hasil SongListener; nama kuncinya sesuai bunyi lagu
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -286,7 +289,7 @@ function prepareWorker() {
       say('song-status', 'working');
       $('song-level').style.transform = `scaleX(${data.part})`;
     } else if (data.type === 'result') {
-      showResult(data.chords);
+      showResult(data);
     } else if (data.type === 'error' && !search.started) {
       endSearch(); // dicoba lagi saat sumbernya dipilih
     } else if (data.type === 'error') {
@@ -394,11 +397,11 @@ function useSong() {
   history.replaceState(null, '', `?${query}`);
 }
 
-function showResult(chords) {
+function showResult({ chords, strums, tuning }) {
   endSearch();
   liveChords = null;
   if (!chords.length) return goHome('nothing');
-  song = { chords };
+  song = { chords, strums, tuning };
   capo = bestCapo(chords.map((c) => c.name));
   $('capo').value = capo;
   useSong();
@@ -459,6 +462,101 @@ function pick(i) {
   $('fix').hidden = false;
 }
 
+// --- Contoh: gitar memainkan lagunya sendiri ---
+let example = null; // SongPlayer
+const ARROW = '<svg viewBox="0 0 16 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v17M2.5 13.5L8 19l5.5-5.5"/></svg>';
+const AT_ONCE = 8; // arah genjrengan yang ditampilkan sekaligus
+let strokes = []; // genjrengan di kunci yang sedang tampil
+let strokesDone = 0;
+
+/** Arah tiap genjrengan di kunci ini; yang sudah dibunyikan menyala. */
+function showStrokes() {
+  const page = Math.floor(Math.max(0, strokesDone - 1) / AT_ONCE) * AT_ONCE;
+  $('beats').replaceChildren(
+    ...strokes.slice(page, page + AT_ONCE).map((s, i) => {
+      const el = document.createElement('b');
+      el.innerHTML = ARROW;
+      el.classList.toggle('up', s.up);
+      el.classList.toggle('on', page + i < strokesDone);
+      return el;
+    }),
+  );
+}
+
+function startExample() {
+  resetView();
+  $('beats').replaceChildren();
+  showPanel('example');
+  const length = song.chords.at(-1).end;
+  $('seek').max = length.toFixed(1);
+  $('tempo').value = 1;
+  $('repeat').setAttribute('aria-pressed', 'false');
+  say('pause', 'pause');
+  let shown = '';
+  const playing = {
+    onChord(i) {
+      const moved = i !== place;
+      strokes = example.strums.filter((s) => s.chord === i);
+      strokesDone = strokes.filter((s) => s.time < example.time - 0.02).length;
+      place = i;
+      if (moved) showTarget();
+      else showStrokes();
+    },
+    onStrum(s) {
+      if (s.chord === place) strokesDone = strokes.indexOf(s) + 1;
+      cards.get(place)?.classList.add('ringing');
+      stage.strum(0.35 + 0.65 * s.gain, s.up);
+      showStrokes();
+    },
+    onTime(time) {
+      if (!seeking) $('seek').value = time;
+      const now = clock(Math.min(time, length));
+      if (now === shown) return;
+      shown = now;
+      say('example-time', 'clock', now, clock(length));
+    },
+    onEnd() {
+      stopExample();
+      say('result-message', 'yourTurn');
+    },
+  };
+  example = new SongPlayer({ strums: song.strums, chords: song.chords, names: sequence, cents: (capo + song.tuning) * 100 }, playing);
+  example.start();
+  keepAwake();
+}
+
+function stopExample() {
+  example?.stop();
+  example = null;
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+  resetView();
+  showPanel('result');
+}
+
+async function pauseExample() {
+  const paused = !example.paused;
+  say('pause', paused ? 'resume' : 'pause');
+  await example.setPaused(paused);
+}
+
+let seeking = false;
+$('play-chords').addEventListener('click', startExample);
+$('example-done').addEventListener('click', stopExample);
+$('pause').addEventListener('click', pauseExample);
+$('tempo').addEventListener('change', () => example.setSpeed(+$('tempo').value));
+$('repeat').addEventListener('click', () => {
+  const on = $('repeat').getAttribute('aria-pressed') !== 'true';
+  $('repeat').setAttribute('aria-pressed', String(on));
+  example.repeat(on ? example.chord : null);
+});
+$('seek').addEventListener('input', () => {
+  seeking = true;
+  example.seek(+$('seek').value);
+  if (example.loop) example.repeat(example.chord);
+});
+$('seek').addEventListener('change', () => (seeking = false));
+
 for (let n = 0; n <= 11; n++) $('capo').append(new Option('', n));
 $('capo').addEventListener('change', () => {
   capo = +$('capo').value;
@@ -508,7 +606,7 @@ $('language').addEventListener('click', () => {
   if (song) {
     const open = picked;
     drawResult();
-    if (open !== null) pick(open);
+    if (open !== null && !$('result').hidden) pick(open);
   }
 });
 let themeChosen = false;
@@ -531,9 +629,15 @@ $('detail').addEventListener('click', () => {
   $('debug').hidden = !$('debug').hidden;
   $('detail').setAttribute('aria-pressed', String(!$('debug').hidden));
 });
-$('stage').addEventListener('click', () => step(1));
+$('stage').addEventListener('click', () => (example ? pauseExample() : step(1)));
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
+  if (e.target.matches?.('input, select')) return;
+  if (example && e.key === ' ') {
+    e.preventDefault();
+    pauseExample();
+    return;
+  }
   // PageDown dan PageUp adalah tombol yang dikirim pedal Bluetooth pada umumnya.
   const delta = { ' ': 1, ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
   if (!delta) return;

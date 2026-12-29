@@ -69,11 +69,20 @@
         <ol id="chords"></ol>
         <p id="fix" hidden></p>
         <div class="start">
-          <button class="primary" id="play-song" data-t="playSong"></button>
+          <button class="primary" id="play-chords" data-t="playChords"></button>
+          <button id="play-song" data-t="play"></button>
           <label><span data-t="capo"></span> <select id="capo"></select></label>
           <button class="plain" data-home data-t="close"></button>
           <p id="result-message"></p>
         </div>
+      </div>
+      <div class="running example" id="example" hidden>
+        <button class="primary" id="pause"></button>
+        <input type="range" id="seek" min="0" step="0.1" data-label="position" />
+        <p id="example-time"></p>
+        <label><span data-t="tempo"></span> <select id="tempo"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></label>
+        <button id="repeat" aria-pressed="false" data-t="repeat"></button>
+        <button id="example-done" data-t="done"></button>
       </div>
       <div class="running" id="running" hidden>
         <div class="meter" aria-hidden="true"><i id="level"></i></div>

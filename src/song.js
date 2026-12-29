@@ -7,6 +7,7 @@
 
 import { NOTE_NAMES } from './chords.js';
 import { BINS, HOP, RATE, Resampler, cqt, findTuning } from './cqt.js';
+import { readRhythm } from './rhythm.js';
 
 export const FRAMES = 108; // panjang satu jendela model, ~10 detik
 const CLASSES = 170;
@@ -193,11 +194,12 @@ export class SongListener {
 
   /**
    * Olah seluruh lagu.
-   * Hasil: { chords: [{ name, start, end, sure, options }], tuning }; `sure` 0..1, `options` = tebakan lain.
+   * Hasil: { chords: [{ name, start, end, sure, options }], strums, tuning }; `sure` 0..1, `options` = tebakan lain.
+   * `strums`: lihat rhythm.js. `tuning`: selisih dari A=440, dalam setengah nada.
    */
   async finish(onProgress) {
     const signal = this.signal.subarray(0, this.length);
-    if (this.seconds < 1) return { chords: [], tuning: 0 };
+    if (this.seconds < 1) return { chords: [], strums: [], tuning: 0 };
     const tuning = findTuning(signal);
     const frames = Math.floor(signal.length / HOP) + 1;
     const probs = await this.#recognise(cqt(signal, { tuning }), frames, FRAMES / 2, onProgress);
@@ -230,6 +232,6 @@ export class SongListener {
         options: order.filter((s) => s !== state).slice(0, 3).map(nameOf),
       });
     }
-    return { chords, tuning };
+    return { chords, strums: readRhythm(signal, chords), tuning };
   }
 }

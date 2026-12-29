@@ -68,3 +68,10 @@ export function renderStrums(strums, { sampleRate = 48000, duration, cents = 0, 
   if (noise) for (let i = 0; i < total; i++) out[i] += (random() * 2 - 1) * noise;
   return out;
 }
+
+let plucks = 0;
+
+/** Satu genjrengan sepanjang `seconds`, untuk dibunyikan langsung. */
+export function renderStrum({ chord, up, gain, seconds, cents, sampleRate }) {
+  return renderStrums([{ chord, up, gain, time: 0 }], { sampleRate, duration: seconds, cents, seed: ++plucks });
+}

@@ -30,6 +30,7 @@ npm test
 | `src/audio.js`, `public/capture-worklet.js` | Mikrofon dan mode contoh |
 | `src/song-worker.js` | Menjalankan pencari kunci di samping halaman |
 | `src/song.js`, `src/cqt.js` | Lagu menjadi kunci |
+| `src/rhythm.js`, `src/player.js` | Membaca genjrengan lagu dan memainkannya |
 | `public/model/` | Jaringan saraf BTC dan lisensinya |
 | `src/listener.js` | Suara menjadi nada, genjrengan, dan skor kunci |
 | `src/follower.js` | Posisi pemain dalam urutan |
@@ -37,7 +38,7 @@ npm test
 | `src/synth.js` | Gitar sintetis untuk contoh dan uji |
 | `test/` | Uji, berjalan paralel per berkas |
 
-`song.js`, `cqt.js`, `listener.js`, `follower.js`, `chords.js`, dan `synth.js` tidak menyentuh browser, jadi uji menjalankan kode aslinya di Node.js.
+`song.js`, `cqt.js`, `rhythm.js`, `listener.js`, `follower.js`, `chords.js`, dan `synth.js` tidak menyentuh browser, jadi uji menjalankan kode aslinya di Node.js.
 
 ## Menambah kunci
 

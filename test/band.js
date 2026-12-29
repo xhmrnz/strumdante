@@ -94,7 +94,7 @@ export function band(progression, { bpm = 100, capo = 0, cents = 0, bass = 1, dr
   let peak = 0;
   for (const v of out) peak = Math.max(peak, Math.abs(v));
   for (let i = 0; i < out.length; i++) out[i] = (out[i] / peak) * 0.7 + (random() * 2 - 1) * noise;
-  return { audio: out, truth, total };
+  return { audio: out, truth, total, strums };
 }
 
 /** Bagian waktu lagu yang kuncinya benar. */

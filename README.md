@@ -34,10 +34,16 @@ around: it shows one chord, **waits until it hears you play it**, then slides yo
 
 <sub>The chords of a song, ready to play, in dark mode. Tap one to replace it.</sub>
 
+![The guitar playing the song, with stroke arrows, tempo, and repeat](docs/example.png)
+
+<sub>**Play chords**: the arrows show each stroke in the current chord.</sub>
+
 ## Highlights
 
 - **Finds the chords.** Play a song near the microphone, share a browser tab, or open a file. The chords appear while the
   song plays, for original recordings and acoustic versions alike.
+- **Plays it for you.** The guitar on screen strums the whole song with the timing, loudness, pauses, and pitch of the
+  recording. Slow it down or repeat four chords until your fingers know the way.
 - **Suggests a capo**, so that hard chords become open shapes.
 - **Admits doubt.** Chords it is unsure about get a dashed border, with likely replacements one tap away.
 - **Patient.** Stop, or play a wrong chord, and the screen stays where it is. No score, no red marks.
@@ -61,7 +67,8 @@ Open [xhmrnz.me/strumdante](https://xhmrnz.me/strumdante/).
    - **Browser tab**: a song playing in another tab. Turn on "Also share tab audio". Desktop only. No room
      noise gets in.
    - **Open file**: a song file on your device.
-3. Click **Done** when the song ends. Check the chords, then click **Play**.
+3. Click **Done** when the song ends. Check the chords.
+4. Click **Play chords** to hear and watch the song, or **Start playing** when it is your turn.
 
 **Just play:** click **Start playing** and play Am. No guitar nearby? Click **Watch demo**.
 
@@ -84,6 +91,7 @@ Then open http://127.0.0.1:5180.
 |---|---|
 | Next chord | Play it. Or press Space, →, PageDown, or tap the neck |
 | Previous chord | ← or PageUp |
+| Pause **Play chords** | Space, or tap the neck |
 | See what it hears | **Details** |
 | Stop | **Done** |
 | English or Indonesian | **ID EN**, top right |
@@ -121,6 +129,14 @@ flowchart TB
 - **Music theory does the cleaning.** Chords outside the key need stronger evidence, and very short ones are treated as passing notes.
 - **Live, then thorough.** While the song plays you see a quick guess. At the end the whole song is analysed again with overlapping
   windows, in a few seconds.
+
+### Playing the song for you
+
+- **Strums are sudden rises in sound.** The recording is checked every 10 ms for new energy; old ringing is ignored.
+- **Each strum keeps its character:** how hard it was, when it was muted, and whether the hand went down or up. The direction is an
+  estimate, from the place in the beat and how light the strum sounds.
+- **The strums are played by a synthetic guitar**, one at a time and just before they are needed. That is why the tempo can change
+  without changing the pitch.
 
 ### Following your playing
 
@@ -179,6 +195,8 @@ That is the whole list. There is no UI framework: the page is plain HTML, CSS, a
 |---|---|
 | Resampling, constant-Q transform, tuning of a recording | [`src/cqt.js`](src/cqt.js) |
 | Song to chords: windows, key, Viterbi, doubt | [`src/song.js`](src/song.js) |
+| Strums of a recording: time, loudness, muting, direction | [`src/rhythm.js`](src/rhythm.js) |
+| Player with adjustable tempo | [`src/player.js`](src/player.js) |
 | FFT, strum detection, pitch classes, tuning correction | [`src/listener.js`](src/listener.js) |
 | Position follower | [`src/follower.js`](src/follower.js) |
 | Interface text in both languages | [`src/i18n.js`](src/i18n.js) |
@@ -209,6 +227,21 @@ Measured on **90 recordings of real acoustic guitar** by six players, from [Guit
 - A few settings were chosen on the same 90 recordings, so expect slightly less on new music.
 - **Not measured yet:** commercial recordings with a full band, and songs picked up across a room.
 
+### Playing the song for you
+
+Measured on the same 90 recordings, where every string was logged separately.
+
+| Check | Result |
+|---|---:|
+| Strums on three or more strings that were found | 94% |
+| All strums and single notes that were found | 84% |
+| Strums played that were really in the recording | 86% |
+| Timing error, for 8 out of 10 strums | About 0.01 s or less |
+| Stroke direction, down or up | 77% |
+
+In synthetic songs with drums, bass, and vocals, about three quarters of the guitar strums were found, and the direction was right
+only 63% of the time.
+
 ### Following your playing
 
 These come from a **synthetic guitar**, except the last row.
@@ -237,6 +270,8 @@ These come from a **synthetic guitar**, except the last row.
 
 - An early prototype. Expect mistakes in fast funk and jazz, and check chords with a dashed border.
 - Major and minor chords only. A seventh or suspended chord is shown as the nearest of the two.
+- **Play chords** strums whole chords. Picked single strings become soft strums, and the sound is a synthetic guitar, not a copy
+  of the one in the recording. In songs with drums, some strums follow the drums.
 - Songs up to 12 minutes. Sharing a tab needs a desktop browser.
 - Made for strumming, not fingerpicking.
 - While you play along, a song on loudspeakers reaches the microphone too. Use earphones.
@@ -246,6 +281,8 @@ These come from a **synthetic guitar**, except the last row.
 
 - [x] Find the chords of a song
 - [x] Capo suggestions
+- [x] Play the song with its own rhythm
+- [ ] Play picked strings one by one
 - [ ] Follow real guitars more reliably
 - [ ] Seventh and suspended chords
 - [ ] Jump to another section by simply playing it
@@ -256,7 +293,7 @@ These come from a **synthetic guitar**, except the last row.
 
 - No account, no telemetry, no cloud. The page only loads its own files and sends nothing anywhere.
 - While you play, sound is analysed block by block and dropped. A song is kept in memory until its chords are found, then
-  dropped too. Nothing is saved to a file.
+  dropped too. Only the chords and the strum times remain, until you close the page. Nothing is saved to a file.
 
 ## Build and contribute
 

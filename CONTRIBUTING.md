@@ -30,6 +30,7 @@ npm test
 | `src/audio.js`, `public/capture-worklet.js` | Microphone and demo input |
 | `src/song-worker.js` | Runs the song recogniser beside the page |
 | `src/song.js`, `src/cqt.js` | Song to chords |
+| `src/rhythm.js`, `src/player.js` | Reads the strums of a song and plays them |
 | `public/model/` | The BTC neural network and its license |
 | `src/listener.js` | Sound to notes, strums, and chord scores |
 | `src/follower.js` | The player's place in the sequence |
@@ -37,7 +38,7 @@ npm test
 | `src/synth.js` | Synthetic guitar for the demo and tests |
 | `test/` | Tests, run in parallel by file |
 
-`song.js`, `cqt.js`, `listener.js`, `follower.js`, `chords.js`, and `synth.js` do not touch the browser, so the tests run the real code in Node.js.
+`song.js`, `cqt.js`, `rhythm.js`, `listener.js`, `follower.js`, `chords.js`, and `synth.js` do not touch the browser, so the tests run the real code in Node.js.
 
 ## Add a chord
 

@@ -34,10 +34,16 @@ membaliknya: ia menampilkan satu kunci, **menunggu sampai kunci itu terdengar**,
 
 <sub>Kunci sebuah lagu, siap dimainkan, dalam mode gelap. Ketuk salah satu untuk menggantinya.</sub>
 
+![Gitar memainkan lagunya, dengan panah arah, tempo, dan ulangi](docs/example.id.png)
+
+<sub>**Mainkan kunci**: panahnya menunjukkan arah tiap genjrengan di kunci itu.</sub>
+
 ## Keunggulan
 
 - **Mencari kuncinya.** Putar lagu di dekat mikrofon, bagikan tab browser, atau buka file. Kuncinya muncul selagi lagu
   berjalan, untuk versi asli maupun akustik.
+- **Memainkannya untukmu.** Gitar di layar menggenjreng seluruh lagu dengan waktu, keras pelan, jeda, dan nada seperti di
+  rekaman. Perlambat atau ulangi empat kunci sampai jarimu hafal.
 - **Menyarankan capo**, supaya kunci yang sulit menjadi bentuk terbuka.
 - **Mengaku kalau ragu.** Kunci yang belum pasti bergaris putus, dan penggantinya cukup sekali ketuk.
 - **Sabar.** Kalau kamu berhenti atau memainkan kunci yang salah, layar tetap di tempat. Tanpa skor, tanpa tanda merah.
@@ -61,7 +67,8 @@ Buka [xhmrnz.me/strumdante](https://xhmrnz.me/strumdante/).
    - **Tab browser**: lagu yang diputar di tab lain. Nyalakan "Bagikan juga audio tab". Hanya di komputer. Suara
      ruangan tidak ikut masuk.
    - **Buka file**: file lagu di perangkatmu.
-3. Klik **Selesai** saat lagunya habis. Periksa kuncinya, lalu klik **Mainkan**.
+3. Klik **Selesai** saat lagunya habis. Periksa kuncinya.
+4. Klik **Mainkan kunci** untuk mendengar dan melihat lagunya, atau **Mulai main** saat giliranmu.
 
 **Langsung main:** klik **Mulai main** dan mainkan Am. Tidak ada gitar? Klik **Lihat contoh**.
 
@@ -84,6 +91,7 @@ Lalu buka http://127.0.0.1:5180.
 |---|---|
 | Kunci berikutnya | Mainkan. Atau tekan spasi, →, PageDown, atau ketuk leher gitarnya |
 | Kunci sebelumnya | ← atau PageUp |
+| Menjeda **Mainkan kunci** | Spasi, atau ketuk leher gitarnya |
 | Melihat yang terdengar | **Detail** |
 | Berhenti | **Selesai** |
 | Bahasa Indonesia atau Inggris | **ID EN**, kanan atas |
@@ -121,6 +129,14 @@ flowchart TB
 - **Teori musik yang merapikan.** Kunci di luar tangga nada lagu butuh bukti lebih kuat, dan yang sangat singkat dianggap nada lewat.
 - **Cepat dulu, teliti kemudian.** Selagi lagu berjalan yang tampil adalah tebakan cepat. Setelah selesai, seluruh lagu diolah
   ulang dengan jendela yang saling tumpang tindih, dalam beberapa detik.
+
+### Memainkan lagunya untukmu
+
+- **Genjrengan adalah lonjakan bunyi.** Rekaman diperiksa tiap 10 ms untuk mencari energi baru; dengung lama diabaikan.
+- **Sifat tiap genjrengan ikut disimpan:** seberapa keras, kapan diredam, dan arah tangannya turun atau naik. Arahnya perkiraan,
+  dari letaknya di ketukan dan seberapa ringan bunyinya.
+- **Yang membunyikan adalah gitar sintetis**, satu genjrengan demi satu, sesaat sebelum waktunya. Karena itu temponya bisa diubah
+  tanpa mengubah nada.
 
 ### Mengikuti permainanmu
 
@@ -179,6 +195,8 @@ Hanya itu. Tidak ada framework antarmuka: halamannya HTML, CSS, dan modul JavaSc
 |---|---|
 | Pengubah laju sampel, constant-Q transform, penalaan rekaman | [`src/cqt.js`](src/cqt.js) |
 | Lagu menjadi kunci: jendela, tangga nada, Viterbi, keraguan | [`src/song.js`](src/song.js) |
+| Genjrengan dari rekaman: waktu, keras pelan, peredaman, arah | [`src/rhythm.js`](src/rhythm.js) |
+| Pemutar dengan tempo yang bisa diubah | [`src/player.js`](src/player.js) |
 | FFT, deteksi genjrengan, kelas nada, koreksi penalaan | [`src/listener.js`](src/listener.js) |
 | Pengikut posisi | [`src/follower.js`](src/follower.js) |
 | Teks antarmuka dalam dua bahasa | [`src/i18n.js`](src/i18n.js) |
@@ -209,6 +227,20 @@ Angkanya adalah bagian waktu dengan kunci mayor atau minor yang benar.
 - Beberapa setelan dipilih memakai 90 rekaman yang sama, jadi untuk lagu baru hasilnya bisa sedikit di bawah ini.
 - **Belum diukur:** rekaman komersial dengan band lengkap, dan lagu yang direkam dari seberang ruangan.
 
+### Memainkan lagunya untukmu
+
+Diukur pada 90 rekaman yang sama, yang tiap senarnya dicatat terpisah.
+
+| Pemeriksaan | Hasil |
+|---|---:|
+| Genjrengan tiga senar atau lebih yang ditemukan | 94% |
+| Semua genjrengan dan petikan yang ditemukan | 84% |
+| Genjrengan yang dimainkan dan memang ada di rekaman | 86% |
+| Selisih waktu, untuk 8 dari 10 genjrengan | Sekitar 0,01 detik atau kurang |
+| Arah genjrengan, turun atau naik | 77% |
+
+Pada lagu tiruan dengan drum, bas, dan vokal, sekitar tiga perempat genjrengan gitarnya ditemukan, dan arahnya hanya benar 63%.
+
 ### Mengikuti permainanmu
 
 Angka ini berasal dari **gitar sintetis**, kecuali baris terakhir.
@@ -237,6 +269,8 @@ Angka ini berasal dari **gitar sintetis**, kecuali baris terakhir.
 
 - Prototipe awal. Funk dan jazz cepat masih sering salah, dan kunci bergaris putus perlu diperiksa.
 - Hanya kunci mayor dan minor. Kunci 7 atau sus ditampilkan sebagai yang terdekat dari keduanya.
+- **Mainkan kunci** menggenjreng kunci utuh. Petikan satu senar menjadi genjrengan pelan, dan bunyinya gitar sintetis, bukan
+  tiruan gitar di rekaman. Pada lagu dengan drum, sebagian genjrengan mengikuti drumnya.
 - Lagu paling lama 12 menit. Berbagi tab hanya bisa di browser komputer.
 - Dibuat untuk genjrengan, bukan petikan.
 - Saat bermain mengikuti lagu, suara dari speaker ikut tertangkap mikrofon. Pakai earphone.
@@ -246,6 +280,8 @@ Angka ini berasal dari **gitar sintetis**, kecuali baris terakhir.
 
 - [x] Mencari kunci sebuah lagu
 - [x] Saran capo
+- [x] Memainkan lagu dengan iramanya sendiri
+- [ ] Memainkan petikan senar satu per satu
 - [ ] Mengikuti gitar asli dengan lebih andal
 - [ ] Kunci 7 dan sus
 - [ ] Melompat ke bagian lain cukup dengan memainkannya
@@ -256,7 +292,7 @@ Angka ini berasal dari **gitar sintetis**, kecuali baris terakhir.
 
 - Tanpa akun, tanpa telemetri, tanpa cloud. Halaman ini hanya memuat berkasnya sendiri dan tidak mengirim apa pun.
 - Selama kamu bermain, suara diolah potongan demi potongan lalu dibuang. Lagu disimpan di memori sampai kuncinya ditemukan, lalu
-  dibuang juga. Tidak ada yang disimpan ke file.
+  dibuang juga. Yang tersisa hanya kunci dan waktu genjrengannya, sampai halamannya ditutup. Tidak ada yang disimpan ke file.
 
 ## Membangun dan berkontribusi
 
