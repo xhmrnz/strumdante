@@ -25,19 +25,24 @@ npm test
 | Lokasi | Tugas |
 |---|---|
 | `index.html`, `src/main.js`, `src/style.css` | Halaman |
+| `src/i18n.js` | Semua teks yang tampil, dalam bahasa Indonesia dan Inggris |
 | `src/stage.js` | Leher gitar 3D |
 | `src/audio.js`, `public/capture-worklet.js` | Mikrofon dan mode contoh |
+| `src/song-worker.js` | Menjalankan pencari kunci di samping halaman |
+| `src/song.js`, `src/cqt.js` | Lagu menjadi kunci |
+| `public/model/` | Jaringan saraf BTC dan lisensinya |
 | `src/listener.js` | Suara menjadi nada, genjrengan, dan skor kunci |
 | `src/follower.js` | Posisi pemain dalam urutan |
 | `src/chords.js` | Bentuk kunci, template bunyi, petunjuk jari |
 | `src/synth.js` | Gitar sintetis untuk contoh dan uji |
 | `test/` | Uji, berjalan paralel per berkas |
 
-`listener.js`, `follower.js`, `chords.js`, dan `synth.js` tidak menyentuh browser, jadi uji menjalankan kode aslinya di Node.js.
+`song.js`, `cqt.js`, `listener.js`, `follower.js`, `chords.js`, dan `synth.js` tidak menyentuh browser, jadi uji menjalankan kode aslinya di Node.js.
 
 ## Menambah kunci
 
-Tambahkan satu baris ke `SHAPES` di `src/chords.js`:
+Semua kunci mayor dan minor sudah ada: bentuk terbuka ditulis satu per satu, sisanya dibuat otomatis sebagai kunci palang. Untuk
+memakai bentuk lain, tambahkan satu baris ke `SHAPES` di `src/chords.js`:
 
 ```js
 Am: shape([x, 0, 2, 2, 1, 0], [[1, 1, 4], [2, 2, 2], [3, 2, 3]]),
@@ -61,10 +66,13 @@ Angkanya ada di bagian atas `src/follower.js`:
 | `STABLE_FRAMES` | Kecil lebih cepat, besar lebih stabil. Satu bingkai sekitar 21 ms |
 | `OLD_SOUND` | Perkiraan lama dengung kunci sebelumnya, dalam detik |
 
+`CHANGE`, `OUTSIDE`, dan `DOUBT` di bagian atas `src/song.js` mengatur cara lagu dibaca: biaya berganti kunci, biaya kunci di luar
+tangga nada, dan seberapa mudah ia menjawab "tidak ada kunci".
+
 ## Sebelum pull request
 
 - `npm test` lolos, dan perilaku baru punya uji.
-- Teks dokumentasi diperbarui dalam dua bahasa.
+- Teks antarmuka dan dokumentasi diperbarui dalam dua bahasa.
 - Tidak ada rekaman atau data yang tidak berhak kamu bagikan.
 
 Dengan berkontribusi, kamu setuju karyamu dirilis dengan [lisensi MIT](LICENSE).

@@ -47,6 +47,12 @@ export class Follower {
     return median(this.history);
   }
 
+  /** Mulai dari kunci ke-`index`. */
+  jump(index) {
+    this.reset();
+    this.index = index;
+  }
+
   /** Pindah manual: spasi, ketuk layar, atau pedal. */
   step(delta) {
     const n = this.sequence.length;

@@ -23,13 +23,57 @@ export const SHAPES = {
   D: shape([x, x, 0, 2, 3, 2], [[1, 2, 3], [2, 2, 5], [3, 3, 4]]),
   A: shape([x, 0, 2, 2, 2, 0], [[1, 2, 2], [2, 2, 3], [3, 2, 4]]),
 };
+export const OPEN_SHAPES = Object.keys(SHAPES);
+
+// Kunci lain memakai bentuk palang (barre): bentuk E atau A yang digeser, dipilih yang fretnya paling rendah.
+NOTE_NAMES.forEach((note, root) => {
+  const e = (root + 8) % 12 || 12;
+  const a = (root + 3) % 12 || 12;
+  const n = Math.min(e, a);
+  SHAPES[note] ??=
+    e < a
+      ? shape([n, n + 2, n + 2, n + 1, n, n], [[1, n, 0, 5], [2, n + 1, 3], [3, n + 2, 1], [4, n + 2, 2]])
+      : shape([x, n, n + 2, n + 2, n + 2, n], [[1, n, 1, 5], [3, n + 2, 2, 4]]);
+  SHAPES[`${note}m`] ??=
+    e < a
+      ? shape([n, n + 2, n + 2, n, n, n], [[1, n, 0, 5], [3, n + 2, 1], [4, n + 2, 2]])
+      : shape([x, n, n + 2, n + 2, n + 1, n], [[1, n, 1, 5], [2, n + 1, 4], [3, n + 2, 2], [4, n + 2, 3]]);
+});
 
 export const DEFAULT_SEQUENCE = ['Am', 'F', 'C', 'G'];
 
-/** "Am, F, C" -> daftar kunci; mengembalikan null kalau ada kunci yang belum punya bentuk. */
+const FLATS = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' };
+
+/** "Am, F, Bb" -> daftar kunci; mengembalikan null kalau ada nama yang tidak dikenal. */
 export function parseSequence(text) {
-  const names = (text || '').split(/[\s,|-]+/).filter(Boolean);
+  const names = (text || '')
+    .split(/[\s,|-]+/)
+    .filter(Boolean)
+    .map((n) => n.replace(/^[A-G]b/, (f) => FLATS[f] ?? f));
   return names.length && names.every((n) => Object.hasOwn(SHAPES, n)) ? names : null;
+}
+
+/** Geser nama kunci sekian setengah nada. */
+export function transpose(name, by) {
+  const minor = name.endsWith('m');
+  const root = NOTE_NAMES.indexOf(minor ? name.slice(0, -1) : name);
+  return NOTE_NAMES[(((root + by) % 12) + 12) % 12] + (minor ? 'm' : '');
+}
+
+const effort = (name) => (name === 'F' ? 0.45 : OPEN_SHAPES.includes(name) ? 0 : 1 + 0.06 * Math.max(...SHAPES[name].frets));
+
+/** Posisi capo yang membuat kunci-kunci ini paling mudah. `chords`: nama kunci sesuai bunyi lagunya. */
+export function bestCapo(chords, highest = 7) {
+  let best = 0;
+  let least = Infinity;
+  for (let capo = 0; capo <= highest; capo++) {
+    const cost = chords.reduce((sum, c) => sum + effort(transpose(c, -capo)), 0) / (chords.length || 1) + capo * 0.035;
+    if (cost < least - 1e-9) {
+      least = cost;
+      best = capo;
+    }
+  }
+  return best;
 }
 
 export function midiNotes(name) {

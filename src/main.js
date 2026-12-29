@@ -1,13 +1,19 @@
 import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
-import { DEFAULT_SEQUENCE, NOTE_NAMES, SHAPES, fingerMoves, parseSequence } from './chords.js';
+import { DEFAULT_SEQUENCE, NOTE_NAMES, SHAPES, bestCapo, fingerMoves, parseSequence, transpose } from './chords.js';
 import { Follower } from './follower.js';
-import { startDemo, startMicrophone } from './audio.js';
+import { canShareTab, listenToSong, readSong, startDemo, startMicrophone } from './audio.js';
+import { TEXT, currentLanguage, firstLanguage, say, setLanguage, store, stored, t } from './i18n.js';
 import { FINGER_COLORS, Stage } from './stage.js';
 
 const $ = (id) => document.getElementById(id);
-const sequence = parseSequence(new URLSearchParams(location.search).get('kunci')) ?? DEFAULT_SEQUENCE;
-const follower = new Follower(sequence);
+const address = new URLSearchParams(location.search);
+let sequence = parseSequence(address.get('kunci')) ?? DEFAULT_SEQUENCE; // nama bentuk jari, bukan bunyinya
+let capo = Math.min(11, Math.max(0, Math.round(+address.get('capo')) || 0));
+let follower = new Follower(sequence);
+
+setLanguage(firstLanguage());
+say('message', 'welcome');
 
 await document.fonts.load('800 96px "Bricolage Grotesque Variable"', '1234').catch(() => {});
 const stage = new Stage($('stage'));
@@ -16,13 +22,16 @@ const stage = new Stage($('stage'));
 const cards = new Map();
 let place = 0; // posisi tampilan; terus bertambah walaupun urutannya berulang
 let morphTimer = 0;
-const chordAt = (p) => sequence[((p % sequence.length) + sequence.length) % sequence.length];
+let liveChords = null; // kunci yang terdengar selama mendengarkan lagu
+const chordAt = (p) => (liveChords ? liveChords[p] : sequence[((p % sequence.length) + sequence.length) % sequence.length]);
 
 function miniDiagram(name) {
   const y = (s) => 62 - s * 11;
-  const px = (f) => 16 + (f - 0.5) * 24;
+  const top = Math.max(...SHAPES[name].frets);
+  const skip = top > 4 ? top - 4 : 0; // kunci di fret tinggi: gambar mulai dari fret itu
+  const px = (f) => 16 + (f - skip - 0.5) * 24;
   const lines = [0, 1, 2, 3, 4, 5].map((s) => `<path d="M16 ${y(s)}H112"/>`).join('');
-  const frets = [0, 1, 2, 3, 4].map((f) => `<path d="M${16 + f * 24} 7V62" stroke-width="${f ? 1.4 : 4}"/>`).join('');
+  const frets = [0, 1, 2, 3, 4].map((f) => `<path d="M${16 + f * 24} 7V62" stroke-width="${f || skip ? 1.4 : 4}"/>`).join('');
   const dots = SHAPES[name].fingers
     .map((f) => `<path d="M${px(f.fret)} ${y(f.from)}V${y(f.to) - 0.01}" stroke="${FINGER_COLORS[f.finger]}" stroke-width="12" stroke-linecap="round"/>`)
     .join('');
@@ -35,12 +44,13 @@ function miniDiagram(name) {
           : '',
     )
     .join('');
-  return `<svg viewBox="0 0 116 70" fill="none" stroke="currentColor" stroke-width="1.4">${lines}${frets}${dots}${nut}</svg>`;
+  const place = skip ? `<text x="28" y="78" text-anchor="middle" font-size="12" letter-spacing="0" fill="currentColor" stroke="none">${skip + 1}</text>` : '';
+  return `<svg viewBox="0 0 116 ${skip ? 80 : 70}" fill="none" stroke="currentColor" stroke-width="1.4">${lines}${frets}${dots}${nut}${place}</svg>`;
 }
 
 function layoutCards(instant) {
   for (let p = place - 1; p <= place + 2; p++) {
-    if (cards.has(p) || (p < 0 && place === 0)) continue;
+    if (cards.has(p) || (p < 0 && place === 0) || !chordAt(p)) continue;
     const el = document.createElement('div');
     el.className = 'card';
     el.innerHTML = chordAt(p) + miniDiagram(chordAt(p));
@@ -62,15 +72,9 @@ function layoutCards(instant) {
 }
 
 function describeMove(from, to) {
-  const list = (n) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} dan ${n.at(-1)}` : n[0]);
-  const { stay, flatten, move, lift } = fingerMoves(from, to);
-  const parts = [];
-  const add = (fingers, verb) => fingers.length && parts.push(`${parts.length ? 'jari' : 'Jari'} ${list(fingers)} ${verb}`);
-  add(stay, 'tetap');
-  add(flatten, 'rebah menekan 2 senar');
-  add(move, 'pindah');
-  add(lift, 'angkat');
-  return parts.join(', ');
+  const moves = fingerMoves(from, to);
+  const strings = (n) => SHAPES[to].fingers.find((f) => f.finger === n);
+  return { ...moves, flatten: moves.flatten.map((finger) => ({ finger, strings: strings(finger).to - strings(finger).from + 1 })) };
 }
 
 function showTarget({ instant = false } = {}) {
@@ -80,8 +84,9 @@ function showTarget({ instant = false } = {}) {
   const name = chordAt(place);
   layoutCards(instant);
   stage.setChord(name, { instant });
-  $('hint').textContent = from && from !== name ? describeMove(from, name) : '';
-  $('live').textContent = `Kunci ${name}`;
+  if (from && from !== name) say('hint', 'moves', describeMove(from, name));
+  else say('hint');
+  say('live', 'chord', name);
   showBeats();
 }
 
@@ -128,6 +133,7 @@ function apply(events) {
 }
 
 function step(delta) {
+  if (liveChords || !$('result').hidden) return;
   apply(follower.step(delta).map((e) => ({ ...e, delta })));
 }
 
@@ -139,7 +145,14 @@ let heardFrames = 0;
 let quietFrames = 0;
 const stats = { strum: 0, delay: null };
 
-function onFrame(frame, listener) {
+/** Dengan capo, bentuk G berbunyi lebih tinggi; skor diganti namanya supaya cocok dengan bentuk jari. */
+function byShape(scores) {
+  if (!scores || !capo) return scores;
+  return Object.fromEntries(Object.keys(scores).map((name) => [name, scores[transpose(name, capo)]]));
+}
+
+function onFrame(raw, listener) {
+  const frame = { ...raw, scores: byShape(raw.scores) };
   const events = follower.update(frame);
   if (frame.strum) stats.strum = frame.time;
   if (events.some((e) => e.type === 'hit')) stats.delay = Math.round((frame.time - stats.strum) * 1000);
@@ -153,18 +166,21 @@ function onFrame(frame, listener) {
   quietFrames = frame.active ? 0 : quietFrames + 1;
   if (heardFrames === 6) {
     const cents = Math.round(listener.tuningCents);
-    const tuning = Math.abs(cents) > 30 ? `, senar ${cents > 0 ? 'terlalu tinggi' : 'terlalu rendah'} ${Math.abs(cents)} sen` : '';
-    $('heard').textContent = `Terdengar ${best}${tuning}`;
+    say('heard', 'heard', best, Math.abs(cents) > 30 ? cents : 0);
   } else if (quietFrames === 120) {
-    $('heard').textContent = `Menunggu ${follower.target}`;
+    say('heard', 'waiting', follower.target);
   }
 
   if (!$('debug').hidden && Math.round(frame.time * 47) % 4 === 0) {
-    const bars = frame.chroma ? NOTE_NAMES.map((n, i) => `${n}${'▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(frame.chroma[i] * 10))]}`).join(' ') : 'sepi';
-    $('debug').textContent =
-      `Nada    ${bars}\n` +
-      `Mirip   ${ranked ? ranked.slice(0, 4).map(([n, s]) => `${n} ${s.toFixed(2)}`).join('   ') : '-'}\n` +
-      `Sasaran ${follower.target}   genjrengan ${follower.strums}/${follower.strumsPerChord}   jeda deteksi ${stats.delay ?? '-'} ms   penalaan ${listener.tuningCents.toFixed(0)} sen`;
+    const bars = frame.chroma ? NOTE_NAMES.map((n, i) => `${n}${'▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(frame.chroma[i] * 10))]}`).join(' ') : null;
+    say('debug', 'debug', {
+      bars,
+      ranked: ranked ? ranked.slice(0, 4).map(([n, s]) => `${n} ${s.toFixed(2)}`).join('   ') : '-',
+      target: follower.target,
+      strums: `${follower.strums}/${follower.strumsPerChord}`,
+      delay: stats.delay ?? '-',
+      cents: listener.tuningCents.toFixed(0),
+    });
   }
 }
 
@@ -179,44 +195,334 @@ function resetView() {
   showTarget({ instant: true });
 }
 
-function stop(message) {
+function stop(...message) {
   session?.stop();
   session = null;
   wakeLock?.release().catch(() => {});
   wakeLock = null;
-  $('running').hidden = true;
   $('debug').hidden = true;
   $('detail').setAttribute('aria-pressed', 'false');
-  $('start').hidden = false;
-  if (message) $('message').textContent = message;
+  showPanel(song ? 'result' : 'start');
+  if (message.length) say(song ? 'result-message' : 'message', ...message);
 }
 
-const MIC_ERRORS = {
-  NotAllowedError: 'Mikrofon belum diizinkan. Buka izin situs di bilah alamat, izinkan mikrofon, lalu coba lagi.',
-  NotFoundError: 'Mikrofon tidak ditemukan. Pasang mikrofon, lalu coba lagi.',
-  NotReadableError: 'Mikrofon sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.',
+function showPanel(id) {
+  for (const panel of ['start', 'find', 'listening', 'result', 'running']) $(panel).hidden = panel !== id;
+}
+
+const keepAwake = async () => {
+  wakeLock = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null;
 };
 
+/** Teks untuk kesalahan yang dikenal, atau pesan aslinya. */
+const explain = (error) => (error.name in TEXT.en ? [error.name] : ['noSound', error.message]);
+
 async function begin(starter) {
-  $('play').disabled = $('demo').disabled = true;
+  $('play').disabled = $('demo').disabled = $('play-song').disabled = true;
   try {
     resetView();
     session = await starter({
       onFrame,
       onEnd: (message) => stop(message),
       sequence,
+      capo,
     });
-    $('start').hidden = true;
-    $('running').hidden = false;
-    $('heard').textContent = `Menunggu ${follower.target}`;
-    wakeLock = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null;
+    showPanel('running');
+    say('heard', 'waiting', follower.target, capo);
+    await keepAwake();
   } catch (error) {
     console.error(error);
-    stop(MIC_ERRORS[error.name] ?? `Suara tidak bisa dibuka: ${error.message}`);
+    stop(...explain(error));
   } finally {
-    $('play').disabled = $('demo').disabled = false;
+    $('play').disabled = $('demo').disabled = $('play-song').disabled = false;
   }
 }
+
+// --- Mencari kunci dari lagu ---
+const LONGEST = 12 * 60; // detik
+let search = null; // { worker, source }
+let song = null; // { chords: [{ name, sure, options }] }, namanya sesuai bunyi lagu
+
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function endSearch() {
+  search?.source?.stop();
+  search?.worker.terminate();
+  search = null;
+}
+
+function goHome(...message) {
+  endSearch();
+  song = null;
+  liveChords = null;
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+  resetView();
+  showPanel('start');
+  if (message.length) say('message', ...message);
+}
+
+function showHeard(name) {
+  if (!name || liveChords.at(-1) === name) return;
+  liveChords.push(name);
+  place = liveChords.length - 1;
+  layoutCards(false);
+  stage.setChord(name);
+  ring(0.8);
+  say('live', 'heard', name);
+}
+
+/** Unduh dan siapkan pengenal kunci selagi pemain memilih sumber lagunya. */
+function prepareWorker() {
+  const worker = new Worker(new URL('./song-worker.js', import.meta.url), { type: 'module' });
+  let ready = false;
+  worker.onmessage = ({ data }) => {
+    if (search?.worker !== worker) return;
+    if (data.type === 'ready') {
+      ready = search.ready = true;
+    } else if (data.type === 'heard') {
+      if (liveChords) showHeard(data.name);
+    } else if (data.type === 'progress') {
+      say('song-status', 'working');
+      $('song-level').style.transform = `scaleX(${data.part})`;
+    } else if (data.type === 'result') {
+      showResult(data.chords);
+    } else if (data.type === 'error' && !search.started) {
+      endSearch(); // dicoba lagi saat sumbernya dipilih
+    } else if (data.type === 'error') {
+      goHome(...(ready ? ['failed', data.message] : ['noDownload']));
+    }
+  };
+  worker.onerror = () => search?.worker === worker && goHome('noWorker');
+  worker.postMessage({ type: 'load', model: new URL(`${import.meta.env.BASE_URL}model/btc.onnx`, document.baseURI).href });
+  search = { worker, source: null, ready: false, started: false };
+}
+
+function startWorker(sampleRate, live) {
+  if (!search) prepareWorker();
+  search.started = true;
+  search.worker.postMessage({ type: 'start', sampleRate, live });
+  return search.worker;
+}
+
+/** Kosongkan layar untuk menampilkan kunci lagu yang terdengar. */
+function openListening(...status) {
+  clearTimeout(morphTimer);
+  morphTimer = 0;
+  for (const el of cards.values()) el.remove();
+  cards.clear();
+  liveChords = [];
+  place = 0;
+  stage.clear();
+  $('beats').replaceChildren();
+  say('hint');
+  $('song-level').style.transform = 'scaleX(0)';
+  say('song-status', ...status);
+  showPanel('listening');
+}
+
+function finishListening() {
+  if (!search?.source) return;
+  search.source.stop();
+  search.source = null;
+  $('done').hidden = true;
+  say('song-status', search.ready ? 'working' : 'loading');
+  search.worker.postMessage({ type: 'finish' });
+}
+
+async function hear(from) {
+  let seconds = 0;
+  let rate = 48000;
+  try {
+    const source = await listenToSong(from, {
+      onStart(sampleRate) {
+        rate = sampleRate;
+        startWorker(sampleRate, true);
+        openListening(...(search.ready ? ['listening', '0:00'] : ['loading']));
+        $('done').hidden = false;
+      },
+      onBlock(samples) {
+        if (!search?.source) return;
+        let energy = 0;
+        for (const v of samples) energy += v * v;
+        const level = Math.sqrt(energy / samples.length);
+        $('song-level').style.transform = `scaleX(${Math.min(1, Math.sqrt(level) * 1.9)})`;
+        seconds += samples.length / rate;
+        if (search.ready) say('song-status', 'listening', clock(seconds));
+        search.worker.postMessage({ type: 'audio', samples }, [samples.buffer]);
+        if (seconds > LONGEST) finishListening();
+      },
+      onEnd: finishListening,
+    });
+    if (!search?.started) return source.stop(); // dibatalkan selagi dibuka
+    search.source = source;
+    await keepAwake();
+  } catch (error) {
+    if (search?.started) goHome();
+    // Menutup jendela pilihan tab bukan kesalahan.
+    if (from === 'tab' && error.name === 'NotAllowedError') return;
+    console.error(error);
+    say('find-message', ...explain(error));
+    showPanel('find');
+  }
+}
+
+async function openFile(file) {
+  openListening('opening');
+  $('done').hidden = true;
+  try {
+    const { samples, sampleRate } = await readSong(file);
+    if ($('listening').hidden) return; // dibatalkan
+    const worker = startWorker(sampleRate, false);
+    say('song-status', search.ready ? 'working' : 'loading');
+    worker.postMessage({ type: 'audio', samples: samples.slice(0, LONGEST * sampleRate) });
+    worker.postMessage({ type: 'finish' });
+  } catch (error) {
+    console.error(error);
+    goHome();
+    say('find-message', ...explain(error));
+    showPanel('find');
+  }
+}
+
+/** Pakai lagu hasil pencarian sebagai urutan yang dimainkan. */
+function useSong() {
+  sequence = song.chords.map((c) => transpose(c.name, -capo));
+  follower = new Follower(sequence);
+  const query = new URLSearchParams({ kunci: sequence.join(',') });
+  if (capo) query.set('capo', capo);
+  history.replaceState(null, '', `?${query}`);
+}
+
+function showResult(chords) {
+  endSearch();
+  liveChords = null;
+  if (!chords.length) return goHome('nothing');
+  song = { chords };
+  capo = bestCapo(chords.map((c) => c.name));
+  $('capo').value = capo;
+  useSong();
+  resetView();
+  drawResult();
+  showPanel('result');
+}
+
+function drawResult() {
+  picked = null;
+  $('fix').hidden = true;
+  const unsure = song.chords.filter((c) => c.sure < 0.7).length;
+  say('result-message', 'found', song.chords.length, unsure);
+  $('chords').replaceChildren(
+    ...song.chords.map((c, i) => {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.textContent = sequence[i];
+      button.classList.toggle('unsure', c.sure < 0.7);
+      if (c.sure < 0.7) button.setAttribute('aria-label', t('unsure', sequence[i]));
+      button.addEventListener('click', () => pick(i));
+      item.append(button);
+      return item;
+    }),
+  );
+}
+
+let picked = null; // nomor kunci yang sedang diperiksa
+
+/** Tampilkan satu kunci di leher gitar beserta pilihan penggantinya. */
+function pick(i) {
+  picked = i;
+  follower.jump(i);
+  place = i;
+  for (const el of cards.values()) el.remove();
+  cards.clear();
+  showTarget({ instant: true });
+  [...$('chords').children].forEach((li, n) => li.firstChild.setAttribute('aria-pressed', String(n === i)));
+  const chord = song.chords[i];
+  $('fix').replaceChildren(
+    t('replace', clock(chord.start)),
+    ...chord.options.map((name) => {
+      const button = document.createElement('button');
+      button.textContent = transpose(name, -capo);
+      button.addEventListener('click', () => {
+        chord.options = [chord.name, ...chord.options.filter((o) => o !== name)].slice(0, 3);
+        chord.name = name;
+        chord.sure = 1;
+        // Dua kunci yang sama berurutan cukup satu.
+        song.chords = song.chords.filter((c, n, all) => n === 0 || c.name !== all[n - 1].name);
+        useSong();
+        drawResult();
+        pick(song.chords.includes(chord) ? song.chords.indexOf(chord) : Math.max(0, i - 1));
+      });
+      return button;
+    }),
+  );
+  $('fix').hidden = false;
+}
+
+for (let n = 0; n <= 11; n++) $('capo').append(new Option('', n));
+$('capo').addEventListener('change', () => {
+  capo = +$('capo').value;
+  useSong();
+  resetView();
+  drawResult();
+});
+$('search').addEventListener('click', () => {
+  say('find-message', 'source');
+  $('from-tab').hidden = !canShareTab();
+  showPanel('find');
+  if (!search) prepareWorker();
+});
+$('from-mic').addEventListener('click', () => hear('mic'));
+$('from-tab').addEventListener('click', () => hear('tab'));
+$('from-file').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', () => {
+  const [file] = $('file').files;
+  $('file').value = '';
+  if (file) openFile(file);
+});
+$('done').addEventListener('click', finishListening);
+$('play-song').addEventListener('click', () => begin(startMicrophone));
+for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => goHome());
+
+// --- Bahasa dan warna ---
+function labelPreferences() {
+  for (const span of $('language').children) span.classList.toggle('on', span.lang === currentLanguage());
+  for (const option of $('capo').options) option.textContent = +option.value ? t('fret', option.value) : t('noCapo');
+  const label = t(document.documentElement.dataset.theme === 'dark' ? 'toLight' : 'toDark');
+  $('theme').setAttribute('aria-label', label);
+  $('theme').title = label;
+  $('language').title = t('otherLanguage');
+}
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--spruce').trim();
+  labelPreferences();
+}
+
+$('language').addEventListener('click', () => {
+  const next = currentLanguage() === 'id' ? 'en' : 'id';
+  store('strumdante-language', next);
+  setLanguage(next);
+  labelPreferences();
+  if (song) {
+    const open = picked;
+    drawResult();
+    if (open !== null) pick(open);
+  }
+});
+let themeChosen = false;
+$('theme').addEventListener('click', () => {
+  themeChosen = true;
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  store('strumdante-theme', next);
+  setTheme(next);
+});
+// Selama belum dipilih sendiri, warnanya mengikuti pengaturan perangkat.
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+  if (!themeChosen && !stored('strumdante-theme')) setTheme(e.matches ? 'dark' : 'light');
+});
+setTheme(document.documentElement.dataset.theme);
 
 $('play').addEventListener('click', () => begin(startMicrophone));
 $('demo').addEventListener('click', () => begin(startDemo));

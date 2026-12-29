@@ -2,7 +2,7 @@
   "name": "strumdante",
   "private": true,
   "version": "0.1.0",
-  "description": "Karaoke for guitar chords: a 3D neck that listens to your guitar and waits for you",
+  "description": "Finds the guitar chords of a song you are hearing, then lets you play them on a 3D neck that waits for you",
   "author": "xhmrnz",
   "license": "MIT",
   "repository": {
@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "onnxruntime-web": "^1.31.1",
     "three": "^0.188.0"
   },
   "devDependencies": {

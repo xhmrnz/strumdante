@@ -136,6 +136,9 @@ export class Stage {
     this.glow = 0;
     this.pulse = 0;
     this.chord = null;
+    this.reach = 4;
+    this.pan = 0;
+    this.panGoal = 0;
     this.#lights();
     this.#neck();
     this.#strings();
@@ -156,11 +159,26 @@ export class Stage {
       finger.aim(byNumber.get(n), order * 0.06, instant);
       if (finger.moving) order++;
     }
+    // Kunci palang di fret tinggi: kamera ikut bergeser supaya jarinya tetap terlihat.
+    this.reach = Math.max(...shape.frets);
+    this.#aimCamera();
+    if (instant) this.pan = this.panGoal;
     shape.frets.forEach((f, s) => {
       this.strings[s].fret = f ?? 0;
       this.strings[s].muted = f === null;
       this.marks[s].open.visible = f === 0;
       this.marks[s].mute.visible = f === null;
+    });
+  }
+
+  /** Angkat semua jari. */
+  clear() {
+    this.chord = null;
+    for (const finger of this.fingers.values()) finger.aim(null, 0, false);
+    this.strings.forEach((s, i) => {
+      s.fret = 0;
+      s.muted = false;
+      this.marks[i].open.visible = this.marks[i].mute.visible = false;
     });
   }
 
@@ -308,10 +326,22 @@ export class Stage {
     // Fret 0 sampai 4 harus selalu muat, di layar lebar maupun HP tegak.
     const halfV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const distance = Math.max(3.05 / (halfV * this.camera.aspect), 2.05 / halfV);
-    const look = new THREE.Vector3(1.95, 0, 0.05);
-    this.camera.position.copy(look).add(new THREE.Vector3(0, 0.84, 0.54).multiplyScalar(distance));
-    this.camera.lookAt(look);
+    this.distance = distance;
+    this.halfWidth = halfV * this.camera.aspect * distance;
     this.camera.updateProjectionMatrix();
+    this.#aimCamera();
+    this.pan = this.panGoal;
+    this.#placeCamera();
+  }
+
+  #aimCamera() {
+    this.panGoal = Math.max(0, pressX(Math.max(4, this.reach)) + 0.5 - (1.95 + this.halfWidth * 0.94));
+  }
+
+  #placeCamera() {
+    const look = new THREE.Vector3(1.95 + this.pan, 0, 0.05);
+    this.camera.position.copy(look).add(new THREE.Vector3(0, 0.84, 0.54).multiplyScalar(this.distance));
+    this.camera.lookAt(look);
   }
 
   #tick(time) {
@@ -320,6 +350,10 @@ export class Stage {
     this.glow *= Math.exp(-dt * 2.6);
     this.pulse *= Math.exp(-dt * 3.2);
     this.warm.intensity = this.glow * 26;
+    if (Math.abs(this.panGoal - this.pan) > 0.002) {
+      this.pan += (this.panGoal - this.pan) * (this.calm ? 1 : 1 - Math.exp(-dt * 7));
+      this.#placeCamera();
+    }
     for (const s of this.strings) {
       if (s.wait > 0) {
         s.wait -= dt;
