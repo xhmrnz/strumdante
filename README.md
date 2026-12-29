@@ -14,6 +14,8 @@ Karaoke for guitar chords: a 3D neck in your browser that listens to you play an
 ![Vite 8](https://img.shields.io/badge/Vite-8-646cff.svg?logo=vite&logoColor=white)
 ![Web Audio API](https://img.shields.io/badge/Web_Audio-AudioWorklet-17a398.svg)
 
+**[Play it in your browser ↗](https://xhmrnz.me/strumdante/)**
+
 **English** · [Bahasa Indonesia](README.id.md)
 
 <sub>From <i>strum</i> and <i>andante</i>, the musical term for "at a walking pace". Your pace.</sub>
@@ -39,7 +41,10 @@ around: it shows one chord, **waits until it hears you play it**, then slides yo
 
 ## Try it
 
-You need [Node.js](https://nodejs.org) 22.12 or newer.
+Open [xhmrnz.me/strumdante](https://xhmrnz.me/strumdante/), click **Mulai main** (start playing), allow the microphone, and play Am.
+No guitar nearby? Click **Lihat contoh** (watch the demo).
+
+To run it on your computer, you need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```
 git clone https://github.com/xhmrnz/strumdante.git
@@ -48,10 +53,9 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:5180, click **Mulai main** (start playing), allow the microphone, and play Am.
-No guitar nearby? Click **Lihat contoh** (watch the demo).
+Then open http://127.0.0.1:5180.
 
-> Browsers allow the microphone only on `localhost` or `https`. To use it on a phone, serve it over `https`.
+> Browsers allow the microphone only on `localhost` or `https`. On a phone, use the website.
 
 ### Controls
 
@@ -69,7 +73,7 @@ Bluetooth pedals that send PageDown and PageUp should work too.
 Add the chords to the address:
 
 ```
-http://127.0.0.1:5180/?kunci=Em,C,G,D
+https://xhmrnz.me/strumdante/?kunci=Em,C,G,D
 ```
 
 Available now: `Am` `A` `C` `D` `Dm` `E` `Em` `F` `G`. F uses the easy 4-string shape.

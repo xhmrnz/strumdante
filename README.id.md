@@ -14,6 +14,8 @@ Karaoke untuk kunci gitar: leher gitar 3D di browser yang mendengarkan permainan
 ![Vite 8](https://img.shields.io/badge/Vite-8-646cff.svg?logo=vite&logoColor=white)
 ![Web Audio API](https://img.shields.io/badge/Web_Audio-AudioWorklet-17a398.svg)
 
+**[Mainkan di browser ↗](https://xhmrnz.me/strumdante/)**
+
 [English](README.md) · **Bahasa Indonesia**
 
 <sub>Dari <i>strum</i> (menggenjreng) dan <i>andante</i>, istilah musik untuk "secepat orang berjalan". Secepat langkahmu.</sub>
@@ -39,7 +41,10 @@ membaliknya: ia menampilkan satu kunci, **menunggu sampai kunci itu terdengar**,
 
 ## Coba
 
-Perlu [Node.js](https://nodejs.org) 22.12 atau lebih baru.
+Buka [xhmrnz.me/strumdante](https://xhmrnz.me/strumdante/), klik **Mulai main**, izinkan mikrofon, lalu mainkan Am.
+Tidak ada gitar? Klik **Lihat contoh**.
+
+Untuk menjalankannya di komputer, perlu [Node.js](https://nodejs.org) 22.12 atau lebih baru.
 
 ```
 git clone https://github.com/xhmrnz/strumdante.git
@@ -48,10 +53,9 @@ npm install
 npm run dev
 ```
 
-Buka http://127.0.0.1:5180, klik **Mulai main**, izinkan mikrofon, lalu mainkan Am.
-Tidak ada gitar? Klik **Lihat contoh**.
+Lalu buka http://127.0.0.1:5180.
 
-> Browser hanya mengizinkan mikrofon lewat `localhost` atau `https`. Untuk dipakai di HP, sajikan lewat `https`.
+> Browser hanya mengizinkan mikrofon lewat `localhost` atau `https`. Di HP, pakai versi webnya.
 
 ### Kendali
 
@@ -69,7 +73,7 @@ Pedal Bluetooth yang mengirim PageDown dan PageUp semestinya juga bisa dipakai.
 Tambahkan kuncinya di alamat:
 
 ```
-http://127.0.0.1:5180/?kunci=Em,C,G,D
+https://xhmrnz.me/strumdante/?kunci=Em,C,G,D
 ```
 
 Yang tersedia: `Am` `A` `C` `D` `Dm` `E` `Em` `F` `G`. F memakai bentuk mudah 4 senar.
