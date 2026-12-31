@@ -15,7 +15,7 @@ Mencari kunci gitar dari lagu yang kamu dengar, lalu mengajakmu memainkannya di 
 ![ONNX Runtime Web](https://img.shields.io/badge/ONNX_Runtime-Web-5a6fb0.svg?logo=onnx&logoColor=white)
 ![Web Audio API](https://img.shields.io/badge/Web_Audio-AudioWorklet-17a398.svg)
 
-**[Mainkan di browser ↗](https://xhmrnz.me/strumdante/)**
+**[Mainkan di browser ↗](https://projects.xhmrnz.me/strumdante/)**
 
 [English](README.md) · **Bahasa Indonesia**
 
@@ -57,7 +57,7 @@ membaliknya: ia menampilkan satu kunci, **menunggu sampai kunci itu terdengar**,
 
 ## Coba
 
-Buka [xhmrnz.me/strumdante](https://xhmrnz.me/strumdante/).
+Buka [projects.xhmrnz.me/strumdante](https://projects.xhmrnz.me/strumdante/).
 
 **Mencari kunci sebuah lagu**
 
@@ -104,7 +104,7 @@ Pedal Bluetooth yang mengirim PageDown dan PageUp semestinya juga bisa dipakai.
 Tambahkan kuncinya di alamat:
 
 ```
-https://xhmrnz.me/strumdante/?kunci=Em,C,G,D
+https://projects.xhmrnz.me/strumdante/?kunci=Em,C,G,D
 ```
 
 Semua kunci mayor dan minor bisa dipakai, misalnya `F#m` atau `Bb`. Tambahkan `&capo=2` kalau memakai capo: namanya lalu berarti

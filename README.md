@@ -15,7 +15,7 @@ Finds the guitar chords of a song you are hearing, then lets you play them on a 
 ![ONNX Runtime Web](https://img.shields.io/badge/ONNX_Runtime-Web-5a6fb0.svg?logo=onnx&logoColor=white)
 ![Web Audio API](https://img.shields.io/badge/Web_Audio-AudioWorklet-17a398.svg)
 
-**[Play it in your browser ↗](https://xhmrnz.me/strumdante/)**
+**[Play it in your browser ↗](https://projects.xhmrnz.me/strumdante/)**
 
 **English** · [Bahasa Indonesia](README.id.md)
 
@@ -57,7 +57,7 @@ around: it shows one chord, **waits until it hears you play it**, then slides yo
 
 ## Try it
 
-Open [xhmrnz.me/strumdante](https://xhmrnz.me/strumdante/).
+Open [projects.xhmrnz.me/strumdante](https://projects.xhmrnz.me/strumdante/).
 
 **Find the chords of a song**
 
@@ -104,7 +104,7 @@ Bluetooth pedals that send PageDown and PageUp should work too.
 Add the chords to the address:
 
 ```
-https://xhmrnz.me/strumdante/?kunci=Em,C,G,D
+https://projects.xhmrnz.me/strumdante/?kunci=Em,C,G,D
 ```
 
 Every major and minor chord works, such as `F#m` or `Bb`. Add `&capo=2` if you use a capo: the names are then the shapes you
